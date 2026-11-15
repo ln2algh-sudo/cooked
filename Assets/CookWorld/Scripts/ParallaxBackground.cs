@@ -6,6 +6,7 @@ namespace CookWorld
     /// Keeps a background sprite behind the camera, sized to always cover the view,
     /// scrolling slower than the foreground for a parallax effect.
     /// </summary>
+    [DefaultExecutionOrder(1000)] // move AFTER the camera every frame, otherwise the background jitters
     [RequireComponent(typeof(SpriteRenderer))]
     public class ParallaxBackground : MonoBehaviour
     {
@@ -14,6 +15,8 @@ namespace CookWorld
         public float followFactor = 0.85f;
         public float levelMinX = -10f;
         public float levelMaxX = 50f;
+
+        [HideInInspector] public bool drivenByCamera;
 
         SpriteRenderer sr;
         float levelCenter;
@@ -41,8 +44,12 @@ namespace CookWorld
 
         void LateUpdate()
         {
-            if (!cam) return;
-            Vector3 c = cam.transform.position;
+            // Scenes without a CameraFollow (the main menu) position the background here.
+            if (!drivenByCamera && cam) Follow(cam.transform.position);
+        }
+
+        public void Follow(Vector3 c)
+        {
             float x = levelCenter + (c.x - levelCenter) * followFactor;
             transform.position = new Vector3(x, c.y, transform.position.z);
         }

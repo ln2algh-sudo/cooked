@@ -3,12 +3,23 @@ using UnityEngine;
 namespace CookWorld
 {
     /// <summary>
-    /// Kleja's platformer controller: run, jump (with coyote time, jump buffering and
-    /// variable height), sprite animation, squash &amp; stretch, damage, knockback and i-frames.
+    /// Kleja's platformer controller: run, jump (coyote time, jump buffering, variable height),
+    /// damage, knockback and i-frames.
+    ///
+    /// ANIMATION: the visuals are driven by a Unity Animator (Assets/CookWorld/Animations/Kleja.controller).
+    /// Each state below has its own clip you can edit in Window > Animation:
+    ///   Idle, IdleFun, Walk, JumpUp, Fall, Land, Collect, Hello, Hurt, Burnt, Celebrate
+    /// This script decides WHICH state plays; the clips decide WHAT it looks like.
+    /// If no Animator is assigned, it falls back to the sprite fields below.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class PlayerController : MonoBehaviour
     {
+        // Animator state names (must match the states in Kleja.controller).
+        public const string StIdle = "Idle", StIdleFun = "IdleFun", StWalk = "Walk", StJumpUp = "JumpUp",
+            StFall = "Fall", StLand = "Land", StCollect = "Collect", StHello = "Hello",
+            StHurt = "Hurt", StBurnt = "Burnt", StCelebrate = "Celebrate";
+
         [Header("Movement")]
         public float moveSpeed = 6f;
         public float groundAcceleration = 70f;
@@ -24,9 +35,19 @@ namespace CookWorld
         public float knockbackForce = 7f;
         public float hurtStunTime = 0.35f;
 
-        [Header("Visuals")]
+        [Header("Animation")]
         public SpriteRenderer visual;
-        [Tooltip("Frame 0 = normal, frame 1 = blink")]
+        public Animator animator;
+        [Tooltip("Seconds standing still before Kleja does a little happy dance (IdleFun).")]
+        public float idleFunDelay = 6f;
+        [Tooltip("How long the IdleFun clip lasts before returning to Idle.")]
+        public float idleFunLength = 1.7f;
+        public float landTime = 0.14f;
+        public float collectTime = 0.55f;
+        public float helloTime = 1.1f;
+        public float hurtTime = 0.7f;
+
+        [Header("Fallback sprites (only used if no Animator)")]
         public Sprite[] idleFrames;
         public Sprite[] walkFrames;
         public Sprite jumpFrame;
@@ -42,11 +63,13 @@ namespace CookWorld
         bool grounded, wasGrounded;
         float lastGroundedTime = -10f;
         float lastJumpPressTime = -10f;
+        float airborneSince;
         float invincibleUntil, stunUntil;
-        Sprite overrideSprite;
-        float overrideUntil;
+        float landUntil, collectUntil, helloUntil, hurtUntil;
+        bool lastHitBurn;
         bool celebrating, dead;
-        float animTime;
+        float animTime, stateTime, idleTime;
+        string currentState = "";
         Vector3 visualBaseScale;
         Vector2 squash = Vector2.one;
         float inputX;
@@ -56,6 +79,11 @@ namespace CookWorld
         public bool IsInvincible => Time.time < invincibleUntil;
         public bool IsGrounded => grounded;
         public float Facing { get; private set; } = 1f;
+        public string CurrentAnimation => currentState;
+
+        // Smooths out one-frame contact flicker so the sprite never vibrates between states.
+        bool VisuallyGrounded => Time.time - lastGroundedTime < 0.08f;
+        bool UsingAnimator => animator != null && animator.runtimeAnimatorController != null;
 
         void Awake()
         {
@@ -66,6 +94,7 @@ namespace CookWorld
             rb.sleepMode = RigidbodySleepMode2D.NeverSleep;
             rb.sharedMaterial = new PhysicsMaterial2D("KlejaNoFriction") { friction = 0f, bounciness = 0f };
             if (!visual) visual = GetComponentInChildren<SpriteRenderer>();
+            if (!animator) animator = visual ? visual.GetComponent<Animator>() : null;
             visualBaseScale = visual.transform.localScale;
         }
 
@@ -107,7 +136,12 @@ namespace CookWorld
                 }
             }
             if (grounded) lastGroundedTime = Time.time;
-            if (grounded && !wasGrounded && Rb2D.GetVelocity(rb).y <= 0.5f) squash = new Vector2(1.18f, 0.84f);
+            if (!grounded && wasGrounded) airborneSince = Time.time;
+            if (grounded && !wasGrounded && Time.time - airborneSince > 0.15f)
+            {
+                squash = new Vector2(1.18f, 0.84f);
+                landUntil = Time.time + landTime;
+            }
 
             Vector2 vel = Rb2D.GetVelocity(rb);
 
@@ -137,37 +171,53 @@ namespace CookWorld
             Rb2D.SetVelocity(rb, vel);
         }
 
+        // ------------------------------------------------------------------ animation
+
+        string ChooseState(Vector2 v)
+        {
+            float t = Time.time;
+            if (dead) return lastHitBurn ? StBurnt : StHurt;
+            if (t < hurtUntil) return lastHitBurn ? StBurnt : StHurt;
+            if (celebrating) return StCelebrate;
+            if (t < collectUntil) return StCollect;
+            if (!VisuallyGrounded) return v.y > 0.5f ? StJumpUp : StFall;
+            if (t < landUntil) return StLand;
+            if (Mathf.Abs(v.x) > 0.3f) return StWalk;
+            if (t < helloUntil) return StHello;
+            if (currentState == StIdleFun && stateTime < idleFunLength) return StIdleFun;
+            if (idleTime > idleFunDelay) return StIdleFun;
+            return StIdle;
+        }
+
         void Animate()
         {
-            animTime += Time.deltaTime;
+            float dt = Time.deltaTime;
+            animTime += dt;
+            stateTime += dt;
             Vector2 v = rb ? Rb2D.GetVelocity(rb) : Vector2.zero;
-            Sprite s;
-            float bob = 0f;
 
-            if (overrideSprite != null && (Time.time < overrideUntil || dead))
-                s = overrideSprite;
-            else if (celebrating)
-                s = (Mathf.FloorToInt(animTime * 4f) % 2 == 0) ? celebrateFrame : happyFrame;
-            else if (!grounded)
-                s = jumpFrame;
-            else if (Mathf.Abs(v.x) > 0.3f && walkFrames != null && walkFrames.Length > 0)
+            string st = ChooseState(v);
+            if (st != currentState)
             {
-                int f = Mathf.FloorToInt(animTime * walkFps) % walkFrames.Length;
-                s = walkFrames[f];
-                bob = Mathf.Abs(Mathf.Sin(animTime * walkFps * Mathf.PI * 0.5f)) * 0.06f;
+                if (currentState == StIdleFun) idleTime = 0f;
+                currentState = st;
+                stateTime = 0f;
+                if (UsingAnimator) animator.Play(st, 0, 0f);
             }
-            else
+            if (st == StIdle) idleTime += dt;
+            else if (st != StIdleFun) idleTime = 0f;
+
+            if (!UsingAnimator)
             {
-                // Mostly eyes open, quick blink every ~2.6s.
-                bool blink = idleFrames != null && idleFrames.Length > 1 && (animTime % 2.6f) > 2.45f;
-                s = (idleFrames != null && idleFrames.Length > 0) ? idleFrames[blink ? 1 : 0] : visual.sprite;
+                var s = FallbackSprite(st);
+                if (s) visual.sprite = s;
             }
 
-            if (s) visual.sprite = s;
+            float bob = (st == StWalk) ? Mathf.Abs(Mathf.Sin(animTime * walkFps * Mathf.PI * 0.5f)) * 0.06f : 0f;
             visual.flipX = Facing < 0f;
 
             // Squash & stretch eases back to normal.
-            squash = Vector2.Lerp(squash, Vector2.one, Time.deltaTime * 12f);
+            squash = Vector2.Lerp(squash, Vector2.one, dt * 12f);
             visual.transform.localScale = new Vector3(visualBaseScale.x * squash.x, visualBaseScale.y * squash.y, visualBaseScale.z);
             visual.transform.localPosition = new Vector3(0f, bob, 0f);
 
@@ -177,12 +227,30 @@ namespace CookWorld
             visual.color = c;
         }
 
-        void ShowOverride(Sprite s, float duration)
+        Sprite FallbackSprite(string st)
         {
-            if (!s) return;
-            overrideSprite = s;
-            overrideUntil = Time.time + duration;
+            bool alt = Mathf.FloorToInt(stateTime * 4f) % 2 == 0;
+            Sprite idle0 = idleFrames != null && idleFrames.Length > 0 ? idleFrames[0] : null;
+            Sprite idle1 = idleFrames != null && idleFrames.Length > 1 ? idleFrames[1] : idle0;
+            switch (st)
+            {
+                case StWalk:
+                    return walkFrames != null && walkFrames.Length > 0
+                        ? walkFrames[Mathf.FloorToInt(stateTime * walkFps) % walkFrames.Length] : idle0;
+                case StJumpUp: return jumpFrame;
+                case StFall: return happyFrame;
+                case StLand: return idle1;
+                case StCollect:
+                case StHello: return celebrateFrame;
+                case StHurt: return hurtFrame;
+                case StBurnt: return burntFrame;
+                case StIdleFun:
+                case StCelebrate: return alt ? celebrateFrame : happyFrame;
+                default: return (animTime % 2.6f) > 2.45f ? idle1 : idle0;
+            }
         }
+
+        // ------------------------------------------------------------------ events
 
         /// <summary>Called by hazards. burn = true for the hot oven.</summary>
         public void Hit(Vector2 source, bool burn)
@@ -191,7 +259,8 @@ namespace CookWorld
 
             invincibleUntil = Time.time + invincibleTime;
             stunUntil = Time.time + hurtStunTime;
-            ShowOverride(burn ? burntFrame : hurtFrame, 0.7f);
+            lastHitBurn = burn;
+            hurtUntil = Time.time + hurtTime;
 
             float dir = Mathf.Sign(transform.position.x - source.x);
             if (dir == 0f) dir = -Facing;
@@ -201,9 +270,12 @@ namespace CookWorld
             GameManager.Instance.PlayerHurt(burn);
         }
 
+        /// <summary>Kleja waves hello when the level starts.</summary>
+        public void OnLevelStart() => helloUntil = Time.time + helloTime;
+
         public void OnCollect()
         {
-            ShowOverride(happyFrame, 0.45f);
+            collectUntil = Time.time + collectTime;
             squash = new Vector2(0.9f, 1.12f);
         }
 
@@ -213,13 +285,13 @@ namespace CookWorld
             Rb2D.SetVelocity(rb, Vector2.zero);
             invincibleUntil = Time.time + invincibleTime;
             stunUntil = 0f;
+            hurtUntil = 0f;
         }
 
         public void Die(bool burn)
         {
             dead = true;
-            overrideSprite = burn ? burntFrame : hurtFrame;
-            overrideUntil = float.MaxValue;
+            lastHitBurn = burn;
         }
 
         public void Celebrate()

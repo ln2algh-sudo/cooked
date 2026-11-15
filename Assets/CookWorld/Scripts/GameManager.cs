@@ -55,14 +55,7 @@ namespace CookWorld
             Time.timeScale = 1f;
             Lives = maxLives;
 
-            if (ingredients == null || ingredients.Length == 0)
-            {
-#if UNITY_2022_2_OR_NEWER
-                ingredients = FindObjectsByType<Ingredient>(FindObjectsSortMode.None);
-#else
-                ingredients = FindObjectsOfType<Ingredient>();
-#endif
-            }
+            if (ingredients == null) ingredients = new Ingredient[0]; // filled in by the level builder
         }
 
         void OnDestroy()
@@ -119,7 +112,7 @@ namespace CookWorld
         {
             if (State != GameState.Intro) return;
             SetState(GameState.Playing);
-            if (player) player.IgnoreJumpThisFrame();
+            if (player) { player.IgnoreJumpThisFrame(); player.OnLevelStart(); }
             Toast("FIND ALL " + TotalIngredients + " INGREDIENTS!");
         }
 

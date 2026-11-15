@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,6 +18,8 @@ namespace CookWorld.EditorTools
         const string ScenesDir = Root + "/Scenes";
         const string MenuScenePath = ScenesDir + "/MainMenu.unity";
         const string LevelScenePath = ScenesDir + "/Level1_Kleja.unity";
+        const string AnimDir = Root + "/Animations";
+        const string KlejaControllerPath = AnimDir + "/Kleja.controller";
 
         const float Floor = -3f;          // top of the normal counters
         const float CounterBottom = -9f;  // counters extend below the screen
@@ -53,6 +56,16 @@ namespace CookWorld.EditorTools
             EditorUtility.DisplayDialog("Cook World",
                 "Built MainMenu and Level1_Kleja and added them to Build Settings.\n\nPress Play to start from the title screen.",
                 "Let's cook!");
+        }
+
+        [MenuItem("Cook World/Reset Kleja Animations", priority = 40)]
+        static void ResetAnimations()
+        {
+            if (!EditorUtility.DisplayDialog("Cook World",
+                "This deletes your edited Kleja animation clips and recreates the defaults. Continue?", "Reset", "Cancel")) return;
+            AssetDatabase.DeleteAsset(AnimDir);
+            AssetDatabase.Refresh();
+            EditorUtility.DisplayDialog("Cook World", "Done. Run Cook World > Build Game to regenerate the clips and scenes.", "OK");
         }
 
         [MenuItem("Cook World/Open Level 1", priority = 20)]
@@ -128,6 +141,73 @@ namespace CookWorld.EditorTools
             return arr;
         }
 
+        // ------------------------------------------------------------------ Kleja animations
+
+        struct ClipDef
+        {
+            public string name; public bool loop; public string[] frames; public float[] times;
+            public ClipDef(string n, bool l, string[] f, float[] t) { name = n; loop = l; frames = f; times = t; }
+        }
+
+        // Frames: kleja_0 smile, kleja_1 eyes closed, kleja_2 / kleja_3 walk steps, kleja_4 hop,
+        //         kleja_5 big laugh, kleja_6 ouch, kleja_7 cheer with sparkles, kleja_burnt oven burn.
+        static readonly ClipDef[] KlejaClips =
+        {
+            new ClipDef("Idle", true,      new[]{"0","1","0","1","0","1"},          new[]{2.0f,0.15f,1.6f,0.12f,0.12f,0.12f}),
+            new ClipDef("IdleFun", true,   new[]{"5","7","5","7","1"},              new[]{0.3f,0.35f,0.3f,0.45f,0.3f}),
+            new ClipDef("Walk", true,      new[]{"2","0","3","0"},                  new[]{0.12f,0.08f,0.12f,0.08f}),
+            new ClipDef("JumpUp", true,    new[]{"4"},                              new[]{0.2f}),
+            new ClipDef("Fall", true,      new[]{"5"},                              new[]{0.2f}),
+            new ClipDef("Land", false,     new[]{"1"},                              new[]{0.14f}),
+            new ClipDef("Collect", false,  new[]{"7","5"},                          new[]{0.3f,0.25f}),
+            new ClipDef("Hello", false,    new[]{"7","0","7","1"},                  new[]{0.3f,0.2f,0.3f,0.3f}),
+            new ClipDef("Hurt", true,      new[]{"6"},                              new[]{0.2f}),
+            new ClipDef("Burnt", true,     new[]{"burnt"},                          new[]{0.2f}),
+            new ClipDef("Celebrate", true, new[]{"7","5","7","2","7","3"},          new[]{0.25f,0.2f,0.25f,0.15f,0.25f,0.15f}),
+        };
+
+        /// <summary>
+        /// Creates Assets/CookWorld/Animations (Kleja.controller + one .anim per state) the first time.
+        /// If it already exists it is reused, so edits made in the Animation window survive rebuilding.
+        /// </summary>
+        static RuntimeAnimatorController GetOrCreateKlejaAnimator()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(KlejaControllerPath);
+            if (existing) return existing;
+
+            if (!AssetDatabase.IsValidFolder(AnimDir)) AssetDatabase.CreateFolder(Root, "Animations");
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(KlejaControllerPath);
+            var sm = ctrl.layers[0].stateMachine;
+
+            for (int c = 0; c < KlejaClips.Length; c++)
+            {
+                var def = KlejaClips[c];
+                var clip = new AnimationClip { name = "Kleja_" + def.name, frameRate = 60f };
+                var binding = EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite");
+                var keys = new ObjectReferenceKeyframe[def.frames.Length + 1];
+                float t = 0f;
+                for (int i = 0; i < def.frames.Length; i++)
+                {
+                    keys[i] = new ObjectReferenceKeyframe { time = t, value = S("Characters/kleja_" + def.frames[i]) };
+                    t += def.times[i];
+                }
+                // Hold the last frame until the end of the clip.
+                keys[def.frames.Length] = new ObjectReferenceKeyframe { time = t, value = keys[def.frames.Length - 1].value };
+                AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
+
+                var settings = AnimationUtility.GetAnimationClipSettings(clip);
+                settings.loopTime = def.loop;
+                AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+                AssetDatabase.CreateAsset(clip, AnimDir + "/Kleja_" + def.name + ".anim");
+                var state = sm.AddState(def.name);
+                state.motion = clip;
+                if (def.name == "Idle") sm.defaultState = state;
+            }
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
         // ------------------------------------------------------------------ main menu
 
         static void BuildMenuScene()
@@ -145,8 +225,8 @@ namespace CookWorld.EditorTools
             k.transform.localScale = Vector3.one * 1.35f;
             AddSprite(k, S("Characters/kleja_0"), 10);
             var anim = k.AddComponent<SimpleFrameAnimator>();
-            anim.frames = Kleja(0, 1, 0, 5, 7);
-            anim.durations = new[] { 1.6f, 0.15f, 1.0f, 0.5f, 0.5f };
+            anim.frames = Kleja(0, 1, 0, 5, 7, 5, 0, 2, 3, 2, 3, 4, 0, 6, 1);
+            anim.durations = new[] { 1.4f, 0.15f, 0.8f, 0.3f, 0.4f, 0.3f, 0.5f, 0.15f, 0.15f, 0.15f, 0.15f, 0.4f, 0.6f, 0.35f, 0.3f };
             anim.hopHeight = 0.15f;
             anim.hopSpeed = 3f;
 
@@ -268,15 +348,19 @@ namespace CookWorld.EditorTools
             var col = root.AddComponent<BoxCollider2D>();
             col.size = new Vector2(w, h);
 
-            var body = GO("Cabinets", root.transform, new Vector3((x0 + x1) * 0.5f, (top - TopStrip + CounterBottom) * 0.5f, 0));
+            // The counter-top strip can be any height (drips, tassels, bumpy crusts hang below / poke above),
+            // so read it from the sprite. The cabinet body starts a little under the top and fills behind it.
+            float stripH = counterTop ? counterTop.bounds.size.y : TopStrip;
+            float bodyTop = top - 0.25f;
+            var body = GO("Cabinets", root.transform, new Vector3((x0 + x1) * 0.5f, (bodyTop + CounterBottom) * 0.5f, 0));
             var bsr = AddSprite(body, cabinet, 0);
             bsr.drawMode = SpriteDrawMode.Tiled;
-            bsr.size = new Vector2(w, h - TopStrip);
+            bsr.size = new Vector2(w, bodyTop - CounterBottom);
 
-            var strip = GO("Counter Top", root.transform, new Vector3((x0 + x1) * 0.5f, top - TopStrip * 0.5f, 0));
+            var strip = GO("Counter Top", root.transform, new Vector3((x0 + x1) * 0.5f, top - stripH * 0.5f, 0));
             var tsr = AddSprite(strip, counterTop, 1);
             tsr.drawMode = SpriteDrawMode.Tiled;
-            tsr.size = new Vector2(w, TopStrip);
+            tsr.size = new Vector2(w, stripH);
         }
 
         static void Shelf(string name, float cx, float top, float w)
@@ -426,8 +510,12 @@ namespace CookWorld.EditorTools
             var vis = GO("Visual", g.transform, pos);
             var sr = AddSprite(vis, S("Characters/kleja_0"), 10);
 
+            var animator = vis.AddComponent<Animator>();
+            animator.runtimeAnimatorController = GetOrCreateKlejaAnimator();
+
             var pc = g.AddComponent<PlayerController>();
             pc.visual = sr;
+            pc.animator = animator;
             pc.idleFrames = Kleja(0, 1);
             pc.walkFrames = Kleja(2, 0, 3, 0);
             pc.jumpFrame = S("Characters/kleja_4");

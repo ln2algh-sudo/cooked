@@ -3,6 +3,7 @@ using UnityEngine;
 namespace CookWorld
 {
     /// <summary>Smooth side-scrolling camera with look-ahead, level bounds and screen shake.</summary>
+    [DefaultExecutionOrder(900)]
     [RequireComponent(typeof(Camera))]
     public class CameraFollow : MonoBehaviour
     {
@@ -10,6 +11,8 @@ namespace CookWorld
         public Vector2 offset = new Vector2(0f, 1.2f);
         public float smoothTime = 0.18f;
         public float lookAhead = 1.5f;
+        [Tooltip("Shake the screen when Kleja gets hurt. Off by default.")]
+        public bool screenShake = false;
 
         [Header("Level bounds (world units)")]
         public float minX = -10f, maxX = 50f, minY = -6f, maxY = 4f;
@@ -29,14 +32,30 @@ namespace CookWorld
 
         public static void Shake(float amount, float duration)
         {
-            if (!instance) return;
+            if (!instance || !instance.screenShake) return;
             shakeAmount = amount;
             shakeUntil = Time.time + duration;
         }
 
+        ParallaxBackground[] backgrounds;
+
         void Start()
         {
             if (target) transform.position = Clamp(Desired());
+#if UNITY_2022_2_OR_NEWER
+            backgrounds = FindObjectsByType<ParallaxBackground>(FindObjectsSortMode.None);
+#else
+            backgrounds = FindObjectsOfType<ParallaxBackground>();
+#endif
+            foreach (var b in backgrounds) b.drivenByCamera = true;
+            MoveBackgrounds(transform.position);
+        }
+
+        // The camera moves the backgrounds itself, in the same frame, so they can never lag behind and jitter.
+        void MoveBackgrounds(Vector3 camPos)
+        {
+            if (backgrounds == null) return;
+            foreach (var b in backgrounds) if (b) b.Follow(camPos);
         }
 
         Vector3 Desired()
@@ -56,17 +75,23 @@ namespace CookWorld
             return p;
         }
 
+        Vector3 basePos;
+        bool hasBase;
+
         void LateUpdate()
         {
-            if (!target || !target.gameObject.activeInHierarchy) return;
-            Vector3 p = Vector3.SmoothDamp(transform.position, Clamp(Desired()), ref velocity, smoothTime);
-            transform.position = p;
+            if (!hasBase) { basePos = transform.position; hasBase = true; }
+            if (target && target.gameObject.activeInHierarchy)
+                basePos = Vector3.SmoothDamp(basePos, Clamp(Desired()), ref velocity, smoothTime);
 
-            if (Time.time < shakeUntil)
+            Vector3 p = basePos;   // smoothing never feeds on the shake offset
+            if (screenShake && Time.time < shakeUntil)
             {
                 Vector2 r = Random.insideUnitCircle * shakeAmount;
-                transform.position = p + new Vector3(r.x, r.y, 0f);
+                p += new Vector3(r.x, r.y, 0f);
             }
+            transform.position = p;
+            MoveBackgrounds(basePos);
         }
     }
 }

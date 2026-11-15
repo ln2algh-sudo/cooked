@@ -39,7 +39,7 @@ namespace CookWorld.EditorTools
                     if (file == "stove_base" || file == "stove_flame") pivot = new Vector2(0.5f, 0f);
                     else if (file == "cutter_stand") pivot = new Vector2(0.5f, (140f - 55f) / 140f); // pivot = blade hub
                     break;
-                case "Tiles": ppu = file == "cabinet_tile" ? 40f : 64f; fullRect = true; ti.wrapMode = TextureWrapMode.Repeat; break;
+                case "Tiles": ppu = 64f; fullRect = true; ti.wrapMode = TextureWrapMode.Repeat; break;
                 case "Props": ppu = 64f; pivot = new Vector2(0.5f, 0f); break;
                 case "UI": ppu = 64f; break;
             }
