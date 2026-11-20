@@ -8,6 +8,11 @@ namespace CookWorld
     {
         public Font font;
         public string firstLevelScene = "Level1_Kleja";
+        [Header("Title (edit in the Inspector)")]
+        public string titleLine1 = "YOU'RE";
+        public string titleLine2 = "COOKED";
+        public int titleLine1Size = 72;
+        public int titleLine2Size = 112;
         public string tagline = "WHERE EVERY RECIPE COMES TO LIFE.";
 
         float openedAt;
@@ -35,8 +40,8 @@ namespace CookWorld
             Vector2 v = PixelGUI.Begin();
             float cx = v.x * 0.5f;
 
-            PixelGUI.Label(new Rect(0, 90, v.x, 130), "COOK", 112, Color.white);
-            PixelGUI.Label(new Rect(0, 230, v.x, 130), "WORLD", 112, Color.white);
+            PixelGUI.Label(new Rect(0, 110, v.x, 130), titleLine1, titleLine1Size, Color.white);
+            PixelGUI.Label(new Rect(0, 230, v.x, 130), titleLine2, titleLine2Size, Color.white);
             PixelGUI.Label(new Rect(0, 372, v.x, 30), tagline, 18, PixelGUI.Cream);
 
             float pulse = Mathf.PingPong(Time.unscaledTime * 2f, 1f);

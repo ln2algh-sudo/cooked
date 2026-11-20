@@ -44,10 +44,13 @@ namespace CookWorld
         readonly HashSet<Ingredient> collected = new HashSet<Ingredient>();
         bool lastHitWasBurn;
 
-        public int CollectedCount => collected.Count;
+        // Score System lives in Visual Scripting: read the "Score" scene variable.
+        public int CollectedCount => Unity.VisualScripting.Variables.ExistInActiveScene
+            && Unity.VisualScripting.Variables.ActiveScene.IsDefined("Score")
+            ? Unity.VisualScripting.Variables.ActiveScene.Get<int>("Score") : 0;
         public int TotalIngredients => ingredients != null ? ingredients.Length : 0;
         public bool AllCollected => CollectedCount >= TotalIngredients;
-        public bool IsCollected(Ingredient i) => collected.Contains(i);
+        public bool IsCollected(Ingredient i) => i != null && !i.gameObject.activeSelf; // the VS graph hides collected ingredients
 
         void Awake()
         {
@@ -205,7 +208,7 @@ namespace CookWorld
             {
                 var missing = new List<string>();
                 foreach (var i in ingredients)
-                    if (i && !collected.Contains(i)) missing.Add(i.displayName.ToUpperInvariant());
+                    if (i && !IsCollected(i)) missing.Add(i.displayName.ToUpperInvariant());
                 Toast("STILL MISSING: " + string.Join(", ", missing.ToArray()), 3f);
                 return;
             }

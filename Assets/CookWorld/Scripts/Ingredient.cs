@@ -39,14 +39,7 @@ namespace CookWorld
             }
         }
 
-        void OnTriggerEnter2D(Collider2D other)
-        {
-            if (taken || !GameManager.IsPlaying) return;
-            if (other.GetComponentInParent<PlayerController>() == null) return;
-            taken = true;
-            GameManager.Instance.Collect(this);
-            StartCoroutine(Pop());
-        }
+        // Collecting is handled by the Visual Scripting graph on this object (Score System).
 
         IEnumerator Pop()
         {

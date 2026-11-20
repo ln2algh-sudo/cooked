@@ -150,6 +150,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CookWorld.MainMenu
   font: {fileID: 12800000, guid: fa2ad190ecd0ca14aa7c41942268bd9d, type: 3}
   firstLevelScene: Level1_Kleja
+  titleLine1: YOU'RE
+  titleLine2: COOKED!
+  titleLine1Size: 72
+  titleLine2Size: 112
   tagline: WHERE EVERY RECIPE COMES TO LIFE.
 --- !u!4 &27935482
 Transform:
@@ -431,6 +435,7 @@ MonoBehaviour:
   followFactor: 1
   levelMinX: 0
   levelMaxX: 0
+  drivenByCamera: 0
 --- !u!212 &1662993847
 SpriteRenderer:
   serializedVersion: 3
