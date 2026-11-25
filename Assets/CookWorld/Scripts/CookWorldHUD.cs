@@ -57,7 +57,7 @@ namespace CookWorld
             Rect card = new Rect(v.x - w - 20, 20, w, 124);
             PixelGUI.Panel(card, PixelGUI.CreamSoft, PixelGUI.Dark, 6);
             PixelGUI.Label(new Rect(card.x + 20, card.y + 14, w - 40, 22), gm.dessertName + " RECIPE", 16, PixelGUI.Dark, TextAnchor.MiddleLeft, false);
-            PixelGUI.Label(new Rect(card.x + 20, card.y + 14, w - 40, 22), gm.CollectedCount + "/" + n, 16, PixelGUI.Green, TextAnchor.MiddleRight, false);
+           // PixelGUI.Label(new Rect(card.x + 20, card.y + 14, w - 40, 22), gm.CollectedCount + "/" + n, 16, PixelGUI.Green, TextAnchor.MiddleRight, false); i did it using visual this is just to compare and learn
             for (int i = 0; i < n; i++)
             {
                 var ing = gm.ingredients[i];
