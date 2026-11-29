@@ -31,7 +31,7 @@ namespace CookWorld
             {
                 case GameState.Intro: DrawIntro(v); break;
                 case GameState.Paused: DrawPause(v); break;
-                case GameState.GameOver: DrawGameOver(v); break;
+               // case GameState.GameOver: DrawGameOver(v); break;
                 case GameState.Win: DrawWin(v); break;
             }
         }
