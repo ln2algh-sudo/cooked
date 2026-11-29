@@ -31,7 +31,7 @@ namespace CookWorld
             {
                 case GameState.Intro: DrawIntro(v); break;
                 case GameState.Paused: DrawPause(v); break;
-               // case GameState.GameOver: DrawGameOver(v); break;
+                case GameState.GameOver: DrawGameOver(v); break;
                 case GameState.Win: DrawWin(v); break;
             }
         }
@@ -45,11 +45,7 @@ namespace CookWorld
 
         void DrawHud(Vector2 v)
         {
-            // Lives + timer
-            PixelGUI.Panel(new Rect(20, 20, 236, 104), PixelGUI.CreamSoft, PixelGUI.Dark, 6);
-            for (int i = 0; i < gm.maxLives; i++)
-                PixelGUI.DrawSprite(new Rect(36 + i * 62, 30, 50, 46), i < gm.Lives ? heartFull : heartEmpty);
-            PixelGUI.Label(new Rect(36, 84, 200, 28), "TIME " + FormatTime(gm.ElapsedTime), 16, PixelGUI.Dark, TextAnchor.MiddleLeft, false);
+            // Lives + timer panel is drawn by the Canvas and Visual Scripting (LivesUI_Graph).
 
             // Recipe card
             int n = gm.TotalIngredients;
@@ -57,7 +53,7 @@ namespace CookWorld
             Rect card = new Rect(v.x - w - 20, 20, w, 124);
             PixelGUI.Panel(card, PixelGUI.CreamSoft, PixelGUI.Dark, 6);
             PixelGUI.Label(new Rect(card.x + 20, card.y + 14, w - 40, 22), gm.dessertName + " RECIPE", 16, PixelGUI.Dark, TextAnchor.MiddleLeft, false);
-           // PixelGUI.Label(new Rect(card.x + 20, card.y + 14, w - 40, 22), gm.CollectedCount + "/" + n, 16, PixelGUI.Green, TextAnchor.MiddleRight, false); i did it using visual this is just to compare and learn
+            PixelGUI.Label(new Rect(card.x + 20, card.y + 14, w - 40, 22), gm.CollectedCount + "/" + n, 16, PixelGUI.Green, TextAnchor.MiddleRight, false);
             for (int i = 0; i < n; i++)
             {
                 var ing = gm.ingredients[i];

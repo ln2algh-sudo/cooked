@@ -33,7 +33,10 @@ namespace CookWorld
         public string menuSceneName = "MainMenu";
 
         public GameState State { get; private set; } = GameState.Intro;
-        public int Lives { get; private set; }
+        // Lives System lives in Visual Scripting: read the "Lives" scene variable.
+        public int Lives => Unity.VisualScripting.Variables.ExistInActiveScene
+            && Unity.VisualScripting.Variables.ActiveScene.IsDefined("Lives")
+            ? Unity.VisualScripting.Variables.ActiveScene.Get<int>("Lives") : maxLives;
         public float ElapsedTime { get; private set; }
         public Vector2 RespawnPoint { get; set; }
 
@@ -56,7 +59,6 @@ namespace CookWorld
         {
             Instance = this;
             Time.timeScale = 1f;
-            Lives = maxLives;
 
             if (ingredients == null) ingredients = new Ingredient[0]; // filled in by the level builder
         }
@@ -83,7 +85,6 @@ namespace CookWorld
                 case GameState.Playing:
                     ElapsedTime += Time.deltaTime;
                     if (GameInput.PausePressed()) Pause();
-                    else if (player && player.transform.position.y < killY) PlayerFell();
                     break;
 
                 case GameState.Paused:
@@ -166,37 +167,13 @@ namespace CookWorld
             }
         }
 
-        public void PlayerHurt(bool burn)
+        /// <summary>Called by the Visual Scripting lives graph when Lives reaches 0.</summary>
+        public void GameOver(bool burn)
         {
+            if (State != GameState.Playing) return;
             lastHitWasBurn = burn;
-            Lives = Mathf.Max(0, Lives - 1);
-            CameraFollow.Shake(0.25f, 0.25f);
-
-            if (Lives <= 0) DoGameOver();
-            else Toast(burn ? "OUCH! THE OVEN IS HOT!" : "CAREFUL! SHARP CUTTER!");
-        }
-
-        void PlayerFell()
-        {
-            Lives = Mathf.Max(0, Lives - 1);
-            CameraFollow.Shake(0.2f, 0.2f);
-            if (Lives <= 0)
-            {
-                lastHitWasBurn = false;
-                DoGameOver();
-                if (player) player.gameObject.SetActive(false);
-            }
-            else
-            {
-                if (player) player.Respawn(RespawnPoint);
-                Toast("OOPS! MIND THE GAP");
-            }
-        }
-
-        void DoGameOver()
-        {
             SetState(GameState.GameOver);
-            if (player) player.Die(lastHitWasBurn);
+            if (player) player.Die(burn);
         }
 
         /// <summary>Called by the mixing bowl when Kleja touches it.</summary>

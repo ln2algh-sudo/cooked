@@ -220,11 +220,6 @@ namespace CookWorld
             squash = Vector2.Lerp(squash, Vector2.one, dt * 12f);
             visual.transform.localScale = new Vector3(visualBaseScale.x * squash.x, visualBaseScale.y * squash.y, visualBaseScale.z);
             visual.transform.localPosition = new Vector3(0f, bob, 0f);
-
-            // Flash while invincible.
-            var c = visual.color;
-            c.a = (IsInvincible && !dead && Mathf.FloorToInt(Time.time * 14f) % 2 == 0) ? 0.35f : 1f;
-            visual.color = c;
         }
 
         Sprite FallbackSprite(string st)
@@ -252,23 +247,24 @@ namespace CookWorld
 
         // ------------------------------------------------------------------ events
 
-        /// <summary>Called by hazards. burn = true for the hot oven.</summary>
-        public void Hit(Vector2 source, bool burn)
+        /// <summary>
+        /// Knockback + hurt/burnt face only. Called by the Visual Scripting lives graph;
+        /// losing lives and the shield are handled in Visual Scripting.
+        /// </summary>
+        public void HitReaction(float fromX, bool burn)
         {
-            if (IsInvincible || dead || celebrating || !GameManager.IsPlaying) return;
-
-            invincibleUntil = Time.time + invincibleTime;
+            if (dead || celebrating) return;
             stunUntil = Time.time + hurtStunTime;
             lastHitBurn = burn;
             hurtUntil = Time.time + hurtTime;
 
-            float dir = Mathf.Sign(transform.position.x - source.x);
+            float dir = Mathf.Sign(transform.position.x - fromX);
             if (dir == 0f) dir = -Facing;
             Rb2D.SetVelocity(rb, new Vector2(dir * knockbackForce, knockbackForce * 0.9f));
             squash = new Vector2(1.25f, 0.8f);
-
-            GameManager.Instance.PlayerHurt(burn);
         }
+
+        public void Hit(Vector2 source, bool burn) => HitReaction(source.x, burn);
 
         /// <summary>Kleja waves hello when the level starts.</summary>
         public void OnLevelStart() => helloUntil = Time.time + helloTime;
@@ -283,7 +279,6 @@ namespace CookWorld
         {
             transform.position = point;
             Rb2D.SetVelocity(rb, Vector2.zero);
-            invincibleUntil = Time.time + invincibleTime;
             stunUntil = 0f;
             hurtUntil = 0f;
         }
