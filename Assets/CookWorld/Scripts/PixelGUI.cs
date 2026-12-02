@@ -13,11 +13,11 @@ namespace CookWorld
     {
         public static Font font;
 
-        public static readonly Color Dark = new Color32(74, 39, 22, 255);
-        public static readonly Color Cream = new Color32(246, 231, 205, 255);
-        public static readonly Color CreamSoft = new Color32(246, 231, 205, 235);
-        public static readonly Color Gold = new Color32(255, 210, 110, 255);
-        public static readonly Color Green = new Color32(76, 120, 40, 255);
+        public static readonly Color Dark = new Color32(66, 30, 12, 255);
+        public static readonly Color Cream = new Color32(250, 232, 196, 255);
+        public static readonly Color CreamSoft = new Color32(250, 232, 196, 235);
+        public static readonly Color Gold = new Color32(255, 200, 70, 255);
+        public static readonly Color Green = new Color32(70, 135, 30, 255);
         public static readonly Color Shade = new Color(0.12f, 0.06f, 0.03f, 0.6f);
 
         static Texture2D white;

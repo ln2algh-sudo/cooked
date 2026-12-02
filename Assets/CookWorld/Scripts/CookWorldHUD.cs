@@ -60,7 +60,7 @@ namespace CookWorld
                 if (!ing) continue;
                 bool got = gm.IsCollected(ing);
                 Rect slot = new Rect(card.x + 20 + i * 70, card.y + 46, 62, 62);
-                PixelGUI.Fill(slot, got ? new Color(1f, 0.85f, 0.45f, 0.55f) : new Color(0.3f, 0.18f, 0.1f, 0.18f));
+                PixelGUI.Fill(slot, got ? new Color(1f, 0.8f, 0.3f, 0.7f) : new Color(0.3f, 0.18f, 0.1f, 0.18f));
                 PixelGUI.DrawSprite(new Rect(slot.x + 5, slot.y + 5, 52, 52), ing.icon, got ? Color.white : new Color(0.15f, 0.1f, 0.08f, 0.45f));
             }
 
@@ -83,7 +83,7 @@ namespace CookWorld
         {
             PixelGUI.Fill(new Rect(0, 0, v.x, v.y), PixelGUI.Shade);
             Rect r = new Rect((v.x - w) * 0.5f, (v.y - h) * 0.5f, w, h);
-            PixelGUI.Panel(r, new Color32(120, 70, 42, 245), PixelGUI.Dark, 8);
+            PixelGUI.Panel(r, new Color32(128, 64, 30, 245), PixelGUI.Dark, 8);
             return r;
         }
 
