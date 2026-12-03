@@ -2,16 +2,13 @@ using UnityEngine;
 
 namespace CookWorld
 {
-    /// <summary>In-level UI: lives, timer, recipe card, toasts, and the intro / pause / win screens.
-    /// The Game Over screen is a Canvas panel driven by Visual Scripting.</summary>
+    /// <summary>In-level UI: lives, timer, recipe card, toasts, and the intro / pause screens.
+    /// The Game Over and Win screens are Canvas panels driven by Visual Scripting.</summary>
     public class CookWorldHUD : MonoBehaviour
     {
         public Font font;
-        public Sprite heartFull;
-        public Sprite heartEmpty;
         public Sprite portraitIdle;
         public Sprite portraitBlink;
-        public Sprite portraitCelebrate;
 
         GameManager gm;
 
@@ -23,21 +20,14 @@ namespace CookWorld
             if (!gm) return;
             if (font) PixelGUI.font = font;
             Vector2 v = PixelGUI.Begin();
-if (gm.State != GameState.Intro && gm.State != GameState.GameOver) DrawHud(v);
+
+            if (gm.State != GameState.Intro && gm.State != GameState.GameOver && gm.State != GameState.Win) DrawHud(v);
 
             switch (gm.State)
             {
                 case GameState.Intro: DrawIntro(v); break;
                 case GameState.Paused: DrawPause(v); break;
-                case GameState.Win: DrawWin(v); break;
             }
-        }
-
-        static string FormatTime(float t)
-        {
-            int m = Mathf.FloorToInt(t / 60f);
-            int s = Mathf.FloorToInt(t % 60f);
-            return m.ToString("00") + ":" + s.ToString("00");
         }
 
         void DrawHud(Vector2 v)
@@ -62,8 +52,7 @@ if (gm.State != GameState.Intro && gm.State != GameState.GameOver) DrawHud(v);
             }
 
             // Toast
-            if (!string.IsNullOrEmpty(gm.ToastText) && Time.unscaledTime < gm.ToastUntil
-                && gm.State != GameState.GameOver && gm.State != GameState.Win)
+            if (!string.IsNullOrEmpty(gm.ToastText) && Time.unscaledTime < gm.ToastUntil)
             {
                 float a = Mathf.Clamp01((gm.ToastUntil - Time.unscaledTime) / 0.3f);
                 var old = GUI.color;
@@ -118,22 +107,6 @@ if (gm.State != GameState.Intro && gm.State != GameState.GameOver) DrawHud(v);
             PixelGUI.Label(new Rect(r.x, r.y + 40, r.width, 60), "PAUSED", 44, Color.white);
             if (PixelGUI.Button(new Rect(r.x + 110, r.y + 140, 300, 54), "RESUME", 22)) gm.Resume();
             if (PixelGUI.Button(new Rect(r.x + 110, r.y + 214, 300, 54), "MAIN MENU", 22)) gm.GoToMenu();
-        }
-
-        void DrawWin(Vector2 v)
-        {
-            Rect r = CenterPanel(v, 720, 520);
-            PixelGUI.Label(new Rect(r.x, r.y + 34, r.width, 60), gm.dessertName + " IS READY!", 40, PixelGUI.Gold);
-            float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)) * 14f;
-            PixelGUI.DrawSprite(new Rect(r.x + (r.width - 190) * 0.5f, r.y + 110 - bob, 190, 160), portraitCelebrate);
-
-            PixelGUI.Label(new Rect(r.x, r.y + 292, r.width, 30), "TIME  " + FormatTime(gm.ElapsedTime), 20, Color.white);
-            float hx = r.x + (r.width - gm.maxLives * 56) * 0.5f;
-            for (int i = 0; i < gm.maxLives; i++)
-                PixelGUI.DrawSprite(new Rect(hx + i * 56, r.y + 332, 46, 42), i < gm.Lives ? heartFull : heartEmpty);
-
-            if (PixelGUI.Button(new Rect(r.x + 90, r.y + 410, 250, 54), "PLAY AGAIN", 20)) gm.Restart();
-            if (PixelGUI.Button(new Rect(r.x + 380, r.y + 410, 250, 54), "MENU", 20)) gm.GoToMenu();
         }
     }
 }

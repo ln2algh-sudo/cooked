@@ -37,7 +37,6 @@ namespace CookWorld
         public int Lives => Unity.VisualScripting.Variables.ExistInActiveScene
             && Unity.VisualScripting.Variables.ActiveScene.IsDefined("Lives")
             ? Unity.VisualScripting.Variables.ActiveScene.Get<int>("Lives") : maxLives;
-        public float ElapsedTime { get; private set; }
         public Vector2 RespawnPoint { get; set; }
 
         public string ToastText { get; private set; }
@@ -82,16 +81,11 @@ namespace CookWorld
                     break;
 
                 case GameState.Playing:
-                    ElapsedTime += Time.deltaTime;
                     if (GameInput.PausePressed()) Pause();
                     break;
 
                 case GameState.Paused:
                     if (GameInput.PausePressed()) Resume();
-                    break;
-
-                case GameState.Win:
-                    if (Time.unscaledTime - StateChangedAt > 1f && GameInput.ConfirmPressed()) Restart();
                     break;
             }
         }
