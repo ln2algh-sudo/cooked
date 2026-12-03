@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 
 namespace CookWorld
@@ -16,7 +15,6 @@ namespace CookWorld
 
         Vector3 basePos;
         float seed;
-        bool taken;
 
         void Awake()
         {
@@ -29,7 +27,6 @@ namespace CookWorld
 
         void Update()
         {
-            if (taken) return;
             float t = Time.time * bobSpeed + seed;
             transform.position = basePos + Vector3.up * Mathf.Sin(t) * bobHeight;
             if (glow)
@@ -40,27 +37,5 @@ namespace CookWorld
         }
 
         // Collecting is handled by the Visual Scripting graph on this object (Score System).
-
-        IEnumerator Pop()
-        {
-            GetComponent<Collider2D>().enabled = false;
-            float t = 0f;
-            Vector3 start = transform.position;
-            while (t < 1f)
-            {
-                t += Time.deltaTime / 0.35f;
-                transform.position = start + Vector3.up * t * 0.6f;
-                transform.localScale = Vector3.one * (1f + t * 0.6f);
-                SetAlpha(1f - t);
-                yield return null;
-            }
-            gameObject.SetActive(false);
-        }
-
-        void SetAlpha(float a)
-        {
-            if (body) { var c = body.color; c.a = a; body.color = c; }
-            if (glow) { var c = glow.color; c.a = a * 0.8f; glow.color = c; }
-        }
     }
 }

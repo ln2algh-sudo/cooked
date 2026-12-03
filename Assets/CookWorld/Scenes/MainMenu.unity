@@ -119,57 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &27935480
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 27935482}
-  - component: {fileID: 27935481}
-  m_Layer: 0
-  m_Name: MainMenu
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &27935481
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 27935480}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6eb76ff63cc3544396eba15d1b8aeaf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CookWorld.MainMenu
-  font: {fileID: 12800000, guid: fa2ad190ecd0ca14aa7c41942268bd9d, type: 3}
-  firstLevelScene: Level1_Kleja
-  titleLine1: YOU'RE
-  titleLine2: COOKED!
-  titleLine1Size: 72
-  titleLine2Size: 112
-  tagline: WHERE EVERY RECIPE COMES TO LIFE.
---- !u!4 &27935482
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 27935480}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &170028147
 GameObject:
   m_ObjectHideFlags: 0
@@ -1546,7 +1495,6 @@ SceneRoots:
   - {fileID: 170028150}
   - {fileID: 1662993848}
   - {fileID: 1440616628}
-  - {fileID: 27935482}
   - {fileID: 707069858}
   - {fileID: 1881704293}
   - {fileID: 228494805}

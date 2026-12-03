@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace CookWorld
 {
-    /// <summary>In-level UI: lives, timer, recipe card, toasts, and the intro / pause / game over / win screens.</summary>
+    /// <summary>In-level UI: lives, timer, recipe card, toasts, and the intro / pause / win screens.
+    /// The Game Over screen is a Canvas panel driven by Visual Scripting.</summary>
     public class CookWorldHUD : MonoBehaviour
     {
         public Font font;
@@ -11,8 +12,6 @@ namespace CookWorld
         public Sprite portraitIdle;
         public Sprite portraitBlink;
         public Sprite portraitCelebrate;
-        public Sprite portraitBurnt;
-        public Sprite portraitHurt;
 
         GameManager gm;
 
@@ -24,14 +23,12 @@ namespace CookWorld
             if (!gm) return;
             if (font) PixelGUI.font = font;
             Vector2 v = PixelGUI.Begin();
-
-            if (gm.State != GameState.Intro) DrawHud(v);
+if (gm.State != GameState.Intro && gm.State != GameState.GameOver) DrawHud(v);
 
             switch (gm.State)
             {
                 case GameState.Intro: DrawIntro(v); break;
                 case GameState.Paused: DrawPause(v); break;
-                case GameState.GameOver: DrawGameOver(v); break;
                 case GameState.Win: DrawWin(v); break;
             }
         }
@@ -121,16 +118,6 @@ namespace CookWorld
             PixelGUI.Label(new Rect(r.x, r.y + 40, r.width, 60), "PAUSED", 44, Color.white);
             if (PixelGUI.Button(new Rect(r.x + 110, r.y + 140, 300, 54), "RESUME", 22)) gm.Resume();
             if (PixelGUI.Button(new Rect(r.x + 110, r.y + 214, 300, 54), "MAIN MENU", 22)) gm.GoToMenu();
-        }
-
-        void DrawGameOver(Vector2 v)
-        {
-            Rect r = CenterPanel(v, 640, 470);
-            PixelGUI.Label(new Rect(r.x, r.y + 36, r.width, 70), "GAME OVER", 52, Color.white);
-            PixelGUI.DrawSprite(new Rect(r.x + (r.width - 170) * 0.5f, r.y + 120, 170, 140), portraitBurnt ? portraitBurnt : portraitHurt);
-            PixelGUI.Label(new Rect(r.x, r.y + 270, r.width, 30), "INGREDIENTS: " + gm.CollectedCount + "/" + gm.TotalIngredients, 18, PixelGUI.Cream);
-            if (PixelGUI.Button(new Rect(r.x + 60, r.y + 330, 240, 54), "TRY AGAIN", 20)) gm.Restart();
-            if (PixelGUI.Button(new Rect(r.x + 340, r.y + 330, 240, 54), "MENU", 20)) gm.GoToMenu();
         }
 
         void DrawWin(Vector2 v)

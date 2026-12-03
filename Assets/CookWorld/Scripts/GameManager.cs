@@ -8,8 +8,9 @@ namespace CookWorld
     public enum GameState { Intro, Playing, Paused, Completing, GameOver, Win }
 
     /// <summary>
-    /// Runs one Cook World level: lives, collected ingredients, checkpoints, pause,
-    /// game over and the "recipe complete" sequence at the mixing bowl.
+    /// Helper for one Cook World level: holds the game state (intro, playing, paused, game over, win),
+    /// pause, and the "recipe complete" sequence at the mixing bowl.
+    /// Score, Lives, Obstacles and the Game Over / Restart flow are in Visual Scripting.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -23,7 +24,6 @@ namespace CookWorld
 
         [Header("Rules")]
         public int maxLives = 3;
-        public float killY = -8f;
 
         [Header("References")]
         public PlayerController player;
@@ -45,7 +45,6 @@ namespace CookWorld
         public float StateChangedAt { get; private set; }
 
         readonly HashSet<Ingredient> collected = new HashSet<Ingredient>();
-        bool lastHitWasBurn;
 
         // Score System lives in Visual Scripting: read the "Score" scene variable.
         public int CollectedCount => Unity.VisualScripting.Variables.ExistInActiveScene
@@ -60,7 +59,7 @@ namespace CookWorld
             Instance = this;
             Time.timeScale = 1f;
 
-            if (ingredients == null) ingredients = new Ingredient[0]; // filled in by the level builder
+            if (ingredients == null) ingredients = new Ingredient[0];
         }
 
         void OnDestroy()
@@ -91,7 +90,6 @@ namespace CookWorld
                     if (GameInput.PausePressed()) Resume();
                     break;
 
-                case GameState.GameOver:
                 case GameState.Win:
                     if (Time.unscaledTime - StateChangedAt > 1f && GameInput.ConfirmPressed()) Restart();
                     break;
@@ -171,7 +169,6 @@ namespace CookWorld
         public void GameOver(bool burn)
         {
             if (State != GameState.Playing) return;
-            lastHitWasBurn = burn;
             SetState(GameState.GameOver);
             if (player) player.Die(burn);
         }
@@ -211,7 +208,6 @@ namespace CookWorld
             }
             yield return new WaitForSeconds(0.7f);
             if (bowl) bowl.Mix();
-            CameraFollow.Shake(0.12f, 0.3f);
             yield return new WaitForSeconds(0.9f);
 
             SetState(GameState.Win);
